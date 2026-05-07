@@ -1,367 +1,460 @@
 <?php
+
 session_start();
 include 'dados.php';
 
-if (!isset($_SESSION['carrinho'])) {
-    $_SESSION['carrinho'] = [];
+
+if (!isset($_SESSION['carrinho'])) $_SESSION['carrinho'] = [];
+if (!isset($_SESSION['cliente']))  $_SESSION['cliente']  = [];
+if (!isset($_SESSION['metodo']))   $_SESSION['metodo']   = 'retirada';
+
+
+if (isset($_GET['acao'])) {
+    $acao  = $_GET['acao'];
+    $chave = $_GET['chave'] ?? null;
+
+    if ($chave && isset($_SESSION['carrinho'][$chave])) {
+        if ($acao === 'mais') {
+            $_SESSION['carrinho'][$chave]['qtd']++;
+        }
+        if ($acao === 'menos') {
+            $_SESSION['carrinho'][$chave]['qtd']--;
+            if ($_SESSION['carrinho'][$chave]['qtd'] <= 0)
+                unset($_SESSION['carrinho'][$chave]);
+        }
+        if ($acao === 'remover') {
+            unset($_SESSION['carrinho'][$chave]);
+        }
+    }
+    header('Location: cardapio.php');
+    exit;
 }
 
-// Usa produtos editados se existirem
-if (isset($_SESSION['produtos_editados'])) {
-    $produtos = $_SESSION['produtos_editados'];
+
+if (isset($_POST['metodo'])) {
+    $_SESSION['metodo'] = $_POST['metodo'];
+    header('Location: cardapio.php');
+    exit;
 }
 
-$totalItens = 0;
+
+if (isset($_POST['salvar_cliente'])) {
+    $_SESSION['cliente'] = [
+        'nome'     => trim($_POST['nome']     ?? ''),
+        'telefone' => trim($_POST['telefone'] ?? ''),
+        'endereco' => trim($_POST['endereco'] ?? ''),
+    ];
+    header('Location: cardapio.php');
+    exit;
+}
+if (isset($_GET['logout_perfil'])) {
+    $_SESSION['cliente'] = [];
+    header('Location: cardapio.php');
+    exit;
+}
+
+
+$cliente    = $_SESSION['cliente'];
+$temCliente = !empty($cliente['nome']) && !empty($cliente['telefone']);
+$metodo     = $_SESSION['metodo'];
+
+
+$subtotal = 0;
+$totalQtd = 0;
 foreach ($_SESSION['carrinho'] as $item) {
-    $totalItens += $item['qtd'];
+    $subtotal += ($item['preco'] ?? 0) * ($item['qtd'] ?? 0);
+    $totalQtd += ($item['qtd']   ?? 0);
 }
+$taxaEntrega = ($metodo === 'entrega') ? $restaurante['taxa'] : 0;
+$total       = $subtotal + $taxaEntrega;
+
+
+$linkWhats = montarWhatsApp(
+    $_SESSION['carrinho'], $cliente, $metodo, $total, $taxaEntrega, $restaurante
+);
+
+
+$podeFinalizarEntrega = !($metodo === 'entrega' && empty($cliente['endereco']));
 ?>
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Restaurante Água Limpa</title>
+    <title><?= htmlspecialchars($restaurante['nome']) ?> – Cardápio</title>
+    <meta name="description" content="Cardápio online do restaurante <?= htmlspecialchars($restaurante['nome']) ?>. Peça sua marmita e bebida pelo WhatsApp.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
     <style>
-        :root {
-            --vermelho:     #8B0000;
-            --vermelho-vivo:#C0392B;
-            --creme:        #FDF6E9;
-            --creme-escuro: #F0E6D0;
-            --marrom:       #3D1F0D;
-            --dourado:      #C9922A;
-            --verde:        #2D8A4E;
-            --texto:        #2C1A0E;
-            --cinza-suave:  #888;
-        }
-
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-
-        body {
-            font-family: 'DM Sans', sans-serif;
-            background: var(--creme);
-            color: var(--texto);
-            padding-bottom: 110px;
-        }
-
-        /* ── HEADER ── */
-        header {
-            background: var(--marrom);
-            padding: 0 20px;
-            position: sticky;
-            top: 0;
-            z-index: 100;
-            box-shadow: 0 2px 12px rgba(0,0,0,0.35);
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            min-height: 70px;
-        }
-
-        .header-brand {
-            display: flex;
-            flex-direction: column;
-        }
-
-        .header-brand .nome {
-            font-family: 'Playfair Display', serif;
-            font-size: 1.4rem;
-            color: var(--dourado);
-            line-height: 1.1;
-            letter-spacing: .5px;
-        }
-
-        .header-brand .sub {
-            font-size: 0.7rem;
-            color: rgba(255,255,255,0.5);
-            letter-spacing: 2px;
-            text-transform: uppercase;
-            margin-top: 2px;
-        }
-
-        .header-right {
-            display: flex;
-            align-items: center;
-            gap: 14px;
-        }
-
-        /* ── HERO BANNER ── */
-        .hero {
-            background: linear-gradient(135deg, var(--vermelho) 0%, var(--marrom) 100%);
-            padding: 36px 24px 30px;
-            text-align: center;
-            position: relative;
-            overflow: hidden;
-        }
-
-        .hero::before {
-            content: '';
-            position: absolute;
-            inset: 0;
-            background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.04'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
-        }
-
-        .hero h2 {
-            font-family: 'Playfair Display', serif;
-            font-size: 1.8rem;
-            color: white;
-            position: relative;
-            line-height: 1.2;
-        }
-
-        .hero p {
-            color: rgba(255,255,255,0.65);
-            font-size: 0.85rem;
-            margin-top: 8px;
-            position: relative;
-        }
-
-        /* ── ABAS DE CATEGORIA ── */
-        .abas {
-            display: flex;
-            overflow-x: auto;
-            gap: 0;
-            background: var(--marrom);
-            padding: 0 16px;
-            scrollbar-width: none;
-        }
-
-        .abas::-webkit-scrollbar { display: none; }
-
-        .aba {
-            padding: 12px 20px;
-            font-size: 0.82rem;
-            font-weight: 600;
-            letter-spacing: 1px;
-            text-transform: uppercase;
-            color: rgba(255,255,255,0.5);
-            text-decoration: none;
-            white-space: nowrap;
-            border-bottom: 3px solid transparent;
-            transition: all .2s;
-        }
-
-        .aba.ativa, .aba:hover {
-            color: var(--dourado);
-            border-bottom-color: var(--dourado);
-        }
-
-        /* ── SEÇÃO ── */
-        .secao {
-            padding: 24px 16px 8px;
-        }
-
-        .secao-titulo {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            margin-bottom: 16px;
-        }
-
-        .secao-titulo h2 {
-            font-family: 'Playfair Display', serif;
-            font-size: 1.3rem;
-            color: var(--vermelho);
-        }
-
-        .secao-titulo::after {
-            content: '';
-            flex: 1;
-            height: 1px;
-            background: var(--creme-escuro);
-        }
-
-        /* ── GRID ── */
-        .grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
-            gap: 14px;
-        }
-
-        /* ── CARD PRODUTO ── */
-        .card {
-            background: white;
-            border-radius: 14px;
-            overflow: hidden;
-            text-decoration: none;
-            color: var(--texto);
-            box-shadow: 0 2px 10px rgba(0,0,0,0.07);
-            transition: transform .2s, box-shadow .2s;
-            display: flex;
-            flex-direction: column;
-            border: 1px solid rgba(0,0,0,0.06);
-        }
-
-        .card:hover {
-            transform: translateY(-4px);
-            box-shadow: 0 8px 24px rgba(0,0,0,0.13);
-        }
-
-        .card-img-wrap {
-            position: relative;
-            overflow: hidden;
-        }
-
-        .card img {
-            width: 100%;
-            height: 120px;
-            object-fit: cover;
+        
+        .metodo-taxa {
+            font-size: 11px;
+            font-weight: 400;
+            opacity: .85;
             display: block;
-            transition: transform .35s;
-        }
-
-        .card:hover img {
-            transform: scale(1.06);
-        }
-
-        .card-info {
-            padding: 10px 12px 14px;
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-        }
-
-        .card-nome {
-            font-size: 0.88rem;
-            font-weight: 600;
-            line-height: 1.3;
-            color: var(--texto);
-            display: -webkit-box;
-            -webkit-line-clamp: 2;
-            -webkit-box-orient: vertical;
-            overflow: hidden;
-            min-height: 2.3em;
-        }
-
-        .card-preco {
-            font-size: 1rem;
-            font-weight: 700;
-            color: var(--verde);
-            font-family: 'Playfair Display', serif;
-        }
-
-        /* ── BOTÃO FLUTUANTE ── */
-        .btn-carrinho {
-            position: fixed;
-            bottom: 22px;
-            left: 50%;
-            transform: translateX(-50%);
-            background: var(--vermelho);
-            color: white;
-            padding: 15px 30px;
-            border-radius: 50px;
-            text-decoration: none;
-            font-weight: 700;
-            font-size: 0.95rem;
-            box-shadow: 0 6px 20px rgba(139,0,0,0.45);
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            white-space: nowrap;
-            letter-spacing: .3px;
-            animation: floatIn .4s ease;
-        }
-
-        @keyframes floatIn {
-            from { opacity: 0; transform: translateX(-50%) translateY(20px); }
-            to   { opacity: 1; transform: translateX(-50%) translateY(0); }
-        }
-
-        .badge {
-            background: white;
-            color: var(--vermelho);
-            width: 24px;
-            height: 24px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 0.8rem;
-            font-weight: 800;
-        }
-
-        /* ── FOOTER ── */
-        footer {
-            text-align: center;
-            padding: 24px 16px;
-            font-size: 0.75rem;
-            color: var(--cinza-suave);
-            border-top: 1px solid var(--creme-escuro);
-        }
-
-        @media (max-width: 360px) {
-            .grid { grid-template-columns: repeat(2, 1fr); }
         }
     </style>
 </head>
 <body>
 
-<!-- HEADER -->
-<header>
-    <div class="header-brand">
-        <span class="nome">Água Limpa</span>
-        <span class="sub">Restaurante</span>
+
+<header class="site-header">
+    <div class="header-logo">
+        🌿 Água <em>Limpa</em>
+        <small><?= htmlspecialchars($restaurante['slogan']) ?></small>
     </div>
-    <div class="header-right">
-        <i class="fas fa-clock" style="color:rgba(255,255,255,0.4); font-size:.85rem;"></i>
-        <span style="color:rgba(255,255,255,0.5); font-size:.78rem;">Seg–Sáb 11h–22h</span>
-    </div>
+
+    <nav class="header-nav" aria-label="Ações do usuário">
+        
+        <a href="#modal-perfil" class="icon-btn" title="Meu perfil" aria-label="Abrir perfil">
+            <i class="fa-solid fa-user" aria-hidden="true"></i>
+            <?php if ($temCliente): ?>
+                <span class="badge" style="background:#2E7D52" aria-label="Perfil preenchido">✓</span>
+            <?php endif; ?>
+        </a>
+
+        
+        <a href="#modal-carrinho" class="icon-btn" title="Carrinho" aria-label="Abrir carrinho">
+            <i class="fa-solid fa-basket-shopping" aria-hidden="true"></i>
+            <?php if ($totalQtd > 0): ?>
+                <span class="badge" aria-label="<?= $totalQtd ?> itens no carrinho"><?= $totalQtd ?></span>
+            <?php endif; ?>
+        </a>
+    </nav>
 </header>
 
-<!-- ABAS -->
-<nav class="abas">
-    <?php foreach ($produtos as $categoria => $itens): ?>
-        <a href="#<?= $categoria ?>" class="aba">
-            <?= ($categoria === 'marmitas') ? '🍲 Marmitas' : '🥤 Bebidas' ?>
-        </a>
-    <?php endforeach; ?>
-</nav>
 
-<!-- HERO -->
-<div class="hero">
-    <h2>Feito com carinho,<br>servido com sabor.</h2>
-    <p>Escolha seus pratos e monte seu pedido</p>
+<section class="hero" aria-label="Boas-vindas">
+    <h1 class="hero-titulo">Almoço feito com carinho</h1>
+    <p class="hero-sub">Marmitas quentinhas e bebidas geladas, prontas pra você!</p>
+</section>
+
+
+<div class="metodo-bar" role="group" aria-label="Método de recebimento">
+    <form method="post">
+        <input type="hidden" name="metodo" value="retirada">
+        <button type="submit" class="btn-metodo <?= $metodo === 'retirada' ? 'ativo' : '' ?>"
+                aria-pressed="<?= $metodo === 'retirada' ? 'true' : 'false' ?>">
+            <i class="fa-solid fa-store" aria-hidden="true"></i>
+            <span>
+                Retirada
+                <small class="metodo-taxa">Grátis</small>
+            </span>
+        </button>
+    </form>
+    <form method="post">
+        <input type="hidden" name="metodo" value="entrega">
+        <button type="submit" class="btn-metodo <?= $metodo === 'entrega' ? 'ativo' : '' ?>"
+                aria-pressed="<?= $metodo === 'entrega' ? 'true' : 'false' ?>">
+            <i class="fa-solid fa-motorcycle" aria-hidden="true"></i>
+            <span>
+                Entrega
+                <small class="metodo-taxa">+R$ <?= number_format($restaurante['taxa'], 2, ',', '.') ?></small>
+            </span>
+        </button>
+    </form>
 </div>
 
-<!-- SEÇÕES DE PRODUTOS -->
-<?php foreach ($produtos as $categoria => $itens): ?>
-    <div class="secao" id="<?= $categoria ?>">
-        <div class="secao-titulo">
-            <h2><?= ($categoria === 'marmitas') ? '🍲 Marmitas' : '🥤 Bebidas' ?></h2>
-        </div>
-        <div class="grid">
-            <?php foreach ($itens as $id => $p): ?>
-                <a href="detalhe.php?cat=<?= $categoria ?>&id=<?= $id ?>" class="card">
-                    <div class="card-img-wrap">
-                        <img src="<?= $p['img'] ?>" alt="<?= htmlspecialchars($p['nome']) ?>">
-                    </div>
-                    <div class="card-info">
-                        <span class="card-nome"><?= htmlspecialchars($p['nome']) ?></span>
-                        <span class="card-preco">R$ <?= number_format($p['preco'], 2, ',', '.') ?></span>
-                    </div>
-                </a>
-            <?php endforeach; ?>
-        </div>
+
+<main>
+<?php foreach ($produtos as $cat => $itens): ?>
+
+    <div class="sec-header">
+        <h2 class="sec-titulo">
+            <?= iconeCat($cat) ?> <?= ucfirst($cat) ?>
+        </h2>
+        <div class="sec-linha" aria-hidden="true"></div>
     </div>
+
+    <div class="produto-grid" role="list" aria-label="Produtos de <?= $cat ?>">
+    <?php foreach ($itens as $id => $p): ?>
+        <a href="produto.php?cat=<?= urlencode($cat) ?>&id=<?= urlencode($id) ?>"
+           class="produto-card"
+           role="listitem"
+           aria-label="<?= htmlspecialchars($p['nome']) ?>">
+
+            <div class="card-img">
+                <img src="<?= htmlspecialchars($p['img']) ?>"
+                     alt="Foto de <?= htmlspecialchars($p['nome']) ?>"
+                     loading="lazy">
+                <span class="card-tag"><?= $cat === 'marmitas' ? 'Marmita' : 'Bebida' ?></span>
+            </div>
+
+            <div class="card-body">
+                <div class="card-nome"><?= htmlspecialchars($p['nome']) ?></div>
+                <div class="card-desc"><?= htmlspecialchars($p['descricao']) ?></div>
+                <?php
+                
+                $precoExibir = is_array($p['preco']) ? reset($p['preco']) : $p['preco'];
+                $multiPreco  = is_array($p['preco']) && count($p['preco']) > 1;
+                ?>
+                <div class="card-preco <?= $multiPreco ? 'range' : '' ?>">
+                    <?= $multiPreco ? 'A partir de ' : '' ?>R$ <?= number_format($precoExibir, 2, ',', '.') ?>
+                </div>
+            </div>
+        </a>
+    <?php endforeach; ?>
+    </div>
+
 <?php endforeach; ?>
+</main>
 
-<footer>
-    © <?= date('Y') ?> Restaurante Água Limpa · Todos os direitos reservados
-</footer>
 
-<!-- BOTÃO FLUTUANTE -->
-<?php if ($totalItens > 0): ?>
-    <a href="carrinho.php" class="btn-carrinho">
-        <i class="fas fa-shopping-bag"></i>
-        Ver meu pedido
-        <span class="badge"><?= $totalItens ?></span>
-    </a>
+<div class="pb-fab"></div>
+
+
+<?php if ($totalQtd > 0): ?>
+<a href="#modal-carrinho"
+   class="fab-carrinho visivel"
+   aria-label="Ver carrinho com <?= $totalQtd ?> itens">
+    <i class="fa-solid fa-basket-shopping" aria-hidden="true"></i>
+    <span>
+        <?= $totalQtd ?> <?= $totalQtd === 1 ? 'item' : 'itens' ?>
+        &nbsp;·&nbsp;
+        <strong>R$ <?= number_format($total, 2, ',', '.') ?></strong>
+    </span>
+</a>
 <?php endif; ?>
+
+
+
+<div class="overlay" id="modal-carrinho" role="dialog" aria-modal="true" aria-label="Carrinho de compras">
+    <div class="modal">
+
+        <div class="modal-header">
+            <span class="modal-titulo">🛒 Carrinho</span>
+            <a href="#" class="btn-modal-fechar" aria-label="Fechar carrinho">
+                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+            </a>
+        </div>
+
+        <div class="modal-body">
+        <?php if (empty($_SESSION['carrinho'])): ?>
+            <div class="carrinho-vazio" aria-live="polite">
+                <i class="fa-solid fa-basket-shopping" aria-hidden="true"></i>
+                <p>Seu carrinho está vazio.<br>Escolha algo delicioso no cardápio!</p>
+            </div>
+        <?php else: ?>
+
+            <?php foreach ($_SESSION['carrinho'] as $chave => $item): ?>
+            <div class="item-carrinho">
+                <?php if (!empty($item['img'])): ?>
+                <img class="item-thumb"
+                     src="<?= htmlspecialchars($item['img']) ?>"
+                     alt="<?= htmlspecialchars($item['nome']) ?>">
+                <?php endif; ?>
+
+                <div class="item-info">
+                    <div class="item-nome"><?= htmlspecialchars($item['nome']) ?></div>
+                    <div class="item-detalhe">
+                        <?php if (!empty($item['tamanho'])): ?>
+                            <span>📦 <?= htmlspecialchars($item['tamanho']) ?></span>
+                        <?php endif; ?>
+                        <?php if (!empty($item['proteinas'])): ?>
+                            <span>🥩 <?= htmlspecialchars(implode(', ', $item['proteinas'])) ?></span>
+                        <?php endif; ?>
+                        <?php if (!empty($item['obs'])): ?>
+                            <span>📝 <?= htmlspecialchars($item['obs']) ?></span>
+                        <?php endif; ?>
+                    </div>
+
+                    <div class="item-ctrl">
+                        <a class="ctrl-btn"
+                           href="cardapio.php?acao=menos&chave=<?= urlencode($chave) ?>"
+                           aria-label="Diminuir quantidade">
+                            <i class="fa-solid fa-minus" style="font-size:10px" aria-hidden="true"></i>
+                        </a>
+                        <span class="ctrl-qtd" aria-label="Quantidade: <?= $item['qtd'] ?>">
+                            <?= $item['qtd'] ?>
+                        </span>
+                        <a class="ctrl-btn"
+                           href="cardapio.php?acao=mais&chave=<?= urlencode($chave) ?>"
+                           aria-label="Aumentar quantidade">
+                            <i class="fa-solid fa-plus" style="font-size:10px" aria-hidden="true"></i>
+                        </a>
+                        <a class="ctrl-btn remover"
+                           href="cardapio.php?acao=remover&chave=<?= urlencode($chave) ?>"
+                           aria-label="Remover item">
+                            <i class="fa-solid fa-trash-can" style="font-size:11px" aria-hidden="true"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <div class="item-preco">
+                    R$ <?= number_format($item['preco'] * $item['qtd'], 2, ',', '.') ?>
+                </div>
+            </div>
+            <?php endforeach; ?>
+
+            
+            <div class="resumo">
+                <div class="resumo-linha">
+                    <span>Subtotal</span>
+                    <span>R$ <?= number_format($subtotal, 2, ',', '.') ?></span>
+                </div>
+                <?php if ($taxaEntrega > 0): ?>
+                <div class="resumo-linha">
+                    <span>🛵 Taxa de entrega</span>
+                    <span>R$ <?= number_format($taxaEntrega, 2, ',', '.') ?></span>
+                </div>
+                <?php endif; ?>
+                <div class="resumo-linha total">
+                    <span>Total</span>
+                    <span>R$ <?= number_format($total, 2, ',', '.') ?></span>
+                </div>
+            </div>
+
+        <?php endif; ?>
+        </div>
+
+        <?php if (!empty($_SESSION['carrinho'])): ?>
+        <div class="modal-footer">
+            <?php if (!$temCliente): ?>
+                <div class="alerta">
+                    <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+                    Preencha seu perfil antes de finalizar o pedido.
+                </div>
+                <a href="#modal-perfil" class="btn btn-outline">
+                    <i class="fa-solid fa-user" aria-hidden="true"></i> Preencher perfil
+                </a>
+
+            <?php elseif ($metodo === 'entrega' && empty($cliente['endereco'])): ?>
+                <div class="alerta">
+                    <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+                    Adicione um endereço de entrega no seu perfil.
+                </div>
+                <a href="#modal-perfil" class="btn btn-outline">
+                    <i class="fa-solid fa-location-dot" aria-hidden="true"></i> Adicionar endereço
+                </a>
+
+            <?php else: ?>
+                <a class="btn btn-whats" href="<?= $linkWhats ?>" target="_blank" rel="noopener">
+                    <i class="fa-brands fa-whatsapp" style="font-size:18px" aria-hidden="true"></i>
+                    Finalizar pelo WhatsApp
+                </a>
+            <?php endif; ?>
+        </div>
+        <?php endif; ?>
+
+    </div>
+</div>
+
+
+
+<div class="overlay" id="modal-perfil" role="dialog" aria-modal="true" aria-label="Meu perfil">
+    <div class="modal">
+
+        <div class="modal-header">
+            <span class="modal-titulo">👤 Meu Perfil</span>
+            <a href="#" class="btn-modal-fechar" aria-label="Fechar perfil">
+                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+            </a>
+        </div>
+
+        <div class="modal-body">
+
+            <?php if ($temCliente): ?>
+            <!-- Dados salvos -->
+            <div class="perfil-card" role="region" aria-label="Dados salvos">
+                <p><strong><?= htmlspecialchars($cliente['nome']) ?></strong></p>
+                <p>
+                    <i class="fa-solid fa-phone" aria-hidden="true"></i>
+                    <?= htmlspecialchars($cliente['telefone']) ?>
+                </p>
+                <?php if (!empty($cliente['endereco'])): ?>
+                <p>
+                    <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
+                    <?= htmlspecialchars($cliente['endereco']) ?>
+                </p>
+                <?php endif; ?>
+            </div>
+            <?php endif; ?>
+
+            
+            <form method="post" novalidate>
+                <div class="form-group">
+                    <label class="form-label" for="campo-nome">
+                        Nome <span class="req">*</span>
+                    </label>
+                    <div class="input-wrap">
+                        <i class="fa-solid fa-user input-icon" aria-hidden="true"></i>
+                        <input class="form-input"
+                               type="text"
+                               id="campo-nome"
+                               name="nome"
+                               placeholder="Seu nome completo"
+                               value="<?= htmlspecialchars($cliente['nome'] ?? '') ?>"
+                               required
+                               autocomplete="name">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="campo-telefone">
+                        Telefone / WhatsApp <span class="req">*</span>
+                    </label>
+                    <div class="input-wrap">
+                        <i class="fa-solid fa-phone input-icon" aria-hidden="true"></i>
+                        <input class="form-input"
+                               type="tel"
+                               id="campo-telefone"
+                               name="telefone"
+                               placeholder="(16) 997556053"
+                               value="<?= htmlspecialchars($cliente['telefone'] ?? '') ?>"
+                               required
+                               autocomplete="tel">
+                    </div>
+                </div>
+
+                
+                <?php if ($metodo === 'entrega'): ?>
+                <div class="form-group">
+                    <label class="form-label" for="campo-endereco">
+                        Endereço de entrega <span class="req">*</span>
+                    </label>
+                    <div class="input-wrap">
+                        <i class="fa-solid fa-location-dot input-icon" aria-hidden="true"></i>
+                        <input class="form-input"
+                               type="text"
+                               id="campo-endereco"
+                               name="endereco"
+                               placeholder="Rua, número, bairro"
+                               value="<?= htmlspecialchars($cliente['endereco'] ?? '') ?>"
+                               required
+                               autocomplete="street-address">
+                    </div>
+                </div>
+                <?php else: ?>
+                    <input type="hidden" name="endereco" value="<?= htmlspecialchars($cliente['endereco'] ?? '') ?>">
+                    <div class="alerta" role="note">
+                        <i class="fa-solid fa-store" aria-hidden="true"></i>
+                        Modo <strong>Retirada</strong>: endereço não é necessário.
+                    </div>
+                <?php endif; ?>
+
+                <input type="hidden" name="salvar_cliente" value="1">
+                <button type="submit" class="btn btn-primary" style="margin-top:6px">
+                    <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Salvar dados
+                </button>
+            </form>
+
+        </div>
+
+        <?php if ($temCliente): ?>
+        <div class="modal-footer">
+            <a href="cardapio.php?logout_perfil=1"
+               class="btn btn-outline btn-sm"
+               style="width:auto"
+               aria-label="Limpar dados do perfil">
+                <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> Limpar perfil
+            </a>
+        </div>
+        <?php endif; ?>
+
+    </div>
+</div>
 
 </body>
 </html>

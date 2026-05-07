@@ -1,0 +1,106 @@
+{
+    "restaurante": {
+        "nome": "Água Limpa",
+        "slogan": "Comida caseira com carinho",
+        "whatsapp": "5516997556053",
+        "taxa": 17
+    },
+    "produtos": {
+        "marmitas": {
+            "pequena": {
+                "nome": "Marmita Pequena",
+                "descricao": "Arroz, feijão, farofa e 1 proteína à sua escolha. Ideal para uma refeição individual e caprichada.",
+                "preco": {
+                    "Pequena": 18.9
+                },
+                "img": "https:\/\/images.unsplash.com\/photo-1547592180-85f173990554?w=600&q=80",
+                "tipo": "marmita"
+            },
+            "media": {
+                "nome": "Marmita Média",
+                "descricao": "Arroz, feijão, farofa e 2 proteínas à sua escolha. Para quem tem um apetite um pouco maior.",
+                "preco": {
+                    "Média": 22.9
+                },
+                "img": "https:\/\/images.unsplash.com\/photo-1512058564366-18510be2db19?w=600&q=80",
+                "tipo": "marmita"
+            },
+            "grande": {
+                "nome": "Marmita Grande",
+                "descricao": "Arroz, feijão, farofa e 3 proteínas à sua escolha. Uma refeição completa e bem servida.",
+                "preco": {
+                    "Grande": 32.9
+                },
+                "img": "https:\/\/images.unsplash.com\/photo-1504674900247-0877df9cc836?w=600&q=80",
+                "tipo": "marmita"
+            },
+            "familia": {
+                "nome": "Marmita Família",
+                "descricao": "Arroz, feijão, farofa, salada e de 2 a 4 proteínas à sua escolha. Perfeita para dividir ou para quem está com muita fome!",
+                "preco": {
+                    "Família": 50
+                },
+                "img": "https:\/\/images.unsplash.com\/photo-1490645935967-10de6ba17061?w=600&q=80",
+                "tipo": "marmita"
+            }
+        },
+        "bebidas": {
+            "suco-laranja": {
+                "nome": "Suco de Laranja",
+                "descricao": "Suco natural espremido na hora, sem conservantes e sem açúcar adicional. Refrescante e cheio de vitamina C.",
+                "preco": 7.5,
+                "img": "https:\/\/images.unsplash.com\/photo-1621506289937-a8e4df240d0b?w=600&q=80",
+                "tipo": "bebida"
+            },
+            "suco-maracuja": {
+                "nome": "Suco de Maracujá",
+                "descricao": "Maracujá fresco batido com água ou leite, levemente adoçado. Calmante natural para acompanhar seu almoço.",
+                "preco": 8,
+                "img": "https:\/\/images.unsplash.com\/photo-1587049352846-4a222e784d38?w=600&q=80",
+                "tipo": "bebida"
+            },
+            "agua": {
+                "nome": "Água Mineral",
+                "descricao": "Água mineral natural 500 ml, gelada e sem gás. A escolha mais pura para hidratar o seu dia.",
+                "preco": 13,
+                "img": "https:\/\/images.unsplash.com\/photo-1548839140-29a749e1cf4d?w=600&q=80",
+                "tipo": "bebida"
+            },
+            "refrigerante": {
+                "nome": "Refrigerante Lata",
+                "descricao": "Lata 350 ml gelada. Disponível em Coca-Cola, Guaraná e Sprite. Informe sua preferência nas observações.",
+                "preco": 5.5,
+                "img": "https:\/\/images.unsplash.com\/photo-1629203851122-3726ecdf080e?w=600&q=80",
+                "tipo": "bebida"
+            }
+        }
+    },
+    "proteinas": [
+        "Frango Grelhado",
+        "Frango Frito",
+        "Carne Moída",
+        "Bife Acebolado",
+        "Iscas de Carne",
+        "Peixe Grelhado",
+        "Ovo Estrelado",
+        "Linguiça"
+    ],
+    "tamanhos": {
+        "Pequena": {
+            "max_proteinas": 1,
+            "salada": false
+        },
+        "Média": {
+            "max_proteinas": 2,
+            "salada": false
+        },
+        "Grande": {
+            "max_proteinas": 3,
+            "salada": false
+        },
+        "Família": {
+            "max_proteinas": 4,
+            "salada": true
+        }
+    }
+}
