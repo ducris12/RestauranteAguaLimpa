@@ -1,27 +1,44 @@
 <?php
-
 session_start();
-
+require_once __DIR__ . '/conexao.php';
 
 $metodo = $_SESSION['metodo'] ?? 'retirada';
 
-
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['entrar'])) {
+    $nome     = trim($_POST['nome']     ?? '');
+    $telefone = preg_replace('/\D/', '', trim($_POST['telefone'] ?? ''));
     $endereco = ($metodo === 'retirada')
         ? 'Retirada no Local'
         : trim($_POST['endereco'] ?? '');
 
+    
+    $stmt = $pdo->prepare("SELECT id FROM clientes WHERE telefone = ?");
+    $stmt->execute([$telefone]);
+    $clienteExistente = $stmt->fetch();
+
+    if ($clienteExistente) {
+        
+        $pdo->prepare("UPDATE clientes SET nome = ?, endereco = ?, atualizado_em = NOW() WHERE id = ?")
+            ->execute([$nome, $endereco, $clienteExistente['id']]);
+        $cliente_id = $clienteExistente['id'];
+    } else {
+        
+        $pdo->prepare("INSERT INTO clientes (nome, telefone, endereco) VALUES (?, ?, ?)")
+            ->execute([$nome, $telefone, $endereco]);
+        $cliente_id = $pdo->lastInsertId();
+    }
+
+    
     $_SESSION['cliente'] = [
-        'nome'     => trim($_POST['nome']     ?? ''),
-        'telefone' => trim($_POST['telefone'] ?? ''),
+        'id'       => $cliente_id,
+        'nome'     => $nome,
+        'telefone' => $telefone,
         'endereco' => $endereco,
     ];
 
-    
     header('Location: cardapio.php#modal-carrinho');
     exit;
 }
-
 
 $cliente = $_SESSION['cliente'] ?? [];
 $nome    = $cliente['nome']     ?? '';
@@ -43,7 +60,6 @@ $end     = ($cliente['endereco'] ?? '') === 'Retirada no Local' ? '' : ($cliente
 
 <div class="login-card">
 
-    
     <div class="login-header">
         <div class="login-icon" aria-hidden="true">🍽️</div>
         <h1>Confirmar Dados</h1>
@@ -57,11 +73,9 @@ $end     = ($cliente['endereco'] ?? '') === 'Retirada no Local' ? '' : ($cliente
         </span>
     </div>
 
-    
     <div class="login-body">
         <form method="post" novalidate>
 
-            
             <div class="form-group">
                 <label class="form-label" for="nome">
                     Nome Completo <span class="req">*</span>
@@ -79,7 +93,6 @@ $end     = ($cliente['endereco'] ?? '') === 'Retirada no Local' ? '' : ($cliente
                 </div>
             </div>
 
-            
             <div class="form-group">
                 <label class="form-label" for="telefone">
                     WhatsApp <span class="req">*</span>
@@ -97,7 +110,6 @@ $end     = ($cliente['endereco'] ?? '') === 'Retirada no Local' ? '' : ($cliente
                 </div>
             </div>
 
-            
             <?php if ($metodo === 'entrega'): ?>
             <div class="form-group">
                 <label class="form-label" for="endereco">

@@ -1,12 +1,6 @@
 <?php
 session_start();
-
-
-if (isset($_GET['sair'])) {
-    session_destroy();
-    header('Location: loginADM.php');
-    exit;
-}
+require_once __DIR__ . '/conexao.php';
 
 
 if (!empty($_SESSION['adm_logado'])) {
@@ -14,81 +8,109 @@ if (!empty($_SESSION['adm_logado'])) {
     exit;
 }
 
-
-$adm_email_correto = "gerencia@agualimpa.com"; // ← troque
-$adm_senha_correta = "123456";                 // ← troque por senha segura
-
 $erro = "";
 
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+
     $email_digitado = trim($_POST['email'] ?? '');
     $senha_digitada = $_POST['senha'] ?? '';
 
-    if ($email_digitado === $adm_email_correto && $senha_digitada === $adm_senha_correta) {
+    // Busca o admin no banco pelo e-mail
+    $stmt = $pdo->prepare("SELECT * FROM administradores WHERE email = ? AND ativo = 1");
+    $stmt->execute([$email_digitado]);
+    $adm = $stmt->fetch();
+
+    if ($adm && password_verify($senha_digitada, $adm['senha_hash'])) {
+        // Atualiza o último login
+        $pdo->prepare("UPDATE administradores SET ultimo_login = NOW() WHERE id = ?")
+            ->execute([$adm['id']]);
+
         $_SESSION['adm_logado'] = true;
-        $_SESSION['adm_email']  = $email_digitado;
+        $_SESSION['adm_id']     = $adm['id'];
+        $_SESSION['adm_nome']   = $adm['nome'];
+        $_SESSION['adm_email']  = $adm['email'];
+
         header('Location: admin.php');
         exit;
+
     } else {
         $erro = "E-mail ou senha incorretos.";
     }
 }
 ?>
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-br">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Painel Admin – Água Limpa</title>
+    <title>Área do Administrador – Água Limpa</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
     <link rel="stylesheet" href="style.css">
 </head>
 <body class="login-page">
 
 <div class="login-card">
+
     <div class="login-header">
-        <div class="login-icon">🔐</div>
-        <h1>Painel de Gestão</h1>
+        <div class="login-icon" aria-hidden="true">🛡️</div>
+        <h1>Área do Administrador</h1>
         <p>Restaurante Água Limpa</p>
         <span class="login-badge">
-            <i class="fas fa-shield-alt"></i>&nbsp; Acesso restrito
+            <i class="fa-solid fa-shield-alt" aria-hidden="true"></i>
+            Acesso restrito
         </span>
     </div>
 
     <div class="login-body">
+
         <?php if ($erro): ?>
-        <div class="msg-erro">
-            <i class="fa-solid fa-circle-exclamation"></i> <?= htmlspecialchars($erro) ?>
-        </div>
+            <div class="alerta alerta-erro" role="alert" style="margin-bottom:18px">
+                <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+                <?= htmlspecialchars($erro) ?>
+            </div>
         <?php endif; ?>
 
         <form method="POST" novalidate>
 
             <div class="form-group">
-                <label class="form-label" for="email">E-mail corporativo</label>
+                <label class="form-label" for="email">
+                    E-mail <span class="req">*</span>
+                </label>
                 <div class="input-wrap">
-                    <i class="fas fa-envelope input-icon"></i>
-                    <input class="form-input" type="email" id="email" name="email"
-                           placeholder="gerencia@agualimpa.com"
+                    <i class="fa-solid fa-envelope input-icon" aria-hidden="true"></i>
+                    <input class="form-input"
+                           type="email"
+                           id="email"
+                           name="email"
                            value="<?= htmlspecialchars($_POST['email'] ?? '') ?>"
-                           required autocomplete="email" autofocus>
+                           placeholder="gerencia@agualimpa.com"
+                           required
+                           autocomplete="email">
                 </div>
             </div>
 
             <div class="form-group">
-                <label class="form-label" for="senha">Senha de acesso</label>
+                <label class="form-label" for="senha">
+                    Senha <span class="req">*</span>
+                </label>
                 <div class="input-wrap">
-                    <i class="fas fa-lock input-icon"></i>
-                    <input class="form-input" type="password" id="senha" name="senha"
-                           placeholder="••••••••" required autocomplete="current-password">
+                    <i class="fa-solid fa-lock input-icon" aria-hidden="true"></i>
+                    <input class="form-input"
+                           type="password"
+                           id="senha"
+                           name="senha"
+                           placeholder="••••••••"
+                           required
+                           autocomplete="current-password">
                 </div>
             </div>
 
-            <button type="submit" class="btn-submit">
-                <i class="fas fa-sign-in-alt"></i> Entrar no sistema
+            <button type="submit" class="btn-submit" style="margin-top:10px">
+                <i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i>
+                Entrar no Painel
             </button>
 
         </form>
@@ -97,14 +119,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         <div style="text-align:center">
             <a href="login.php" class="link-sec">
-                <i class="fa-solid fa-arrow-left"></i> Área do cliente
+                <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+                Voltar ao Login do Cliente
             </a>
         </div>
+
     </div>
 </div>
 
 <a href="cardapio.php" class="link-externo">
-    <i class="fas fa-store"></i> Ir para o Cardápio
+    <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Voltar ao Cardápio
 </a>
 
 </body>

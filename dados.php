@@ -1,11 +1,13 @@
 <?php
 
+
 $restaurante = [
-    'nome'      => 'Água Limpa',
-    'slogan'    => 'Comida caseira com carinho',
-    'whatsapp'  => '5516997556053', 
-    'taxa'      => 7.00,           
+    'nome'     => 'Água Limpa',
+    'slogan'   => 'Comida caseira com carinho',
+    'whatsapp' => '5511999999999', // ← somente dígitos, com DDI
+    'taxa'     => 7.00,
 ];
+
 
 $proteinas = [
     'Frango Grelhado',
@@ -73,51 +75,54 @@ $produtos = [
     'bebidas' => [
 
         'suco-laranja' => [
-            'nome'      => 'Suco de Laranja',
+            'nome'      => 'Suco Natural',
             'descricao' => 'Suco natural espremido na hora, sem conservantes e sem açúcar adicional. '
-                         . 'Refrescante e cheio de vitamina C.',
+                         . 'Disponível em vários sabores.',
             'preco'     => 7.50,
+            
+            'sabores'   => [
+                'Laranja',
+                'Maracujá',
+                'Goiaba',
+                'Abacaxi',
+                'Melancia',
+                'Limão',
+            ],
             'img'       => 'https://images.unsplash.com/photo-1621506289937-a8e4df240d0b?w=600&q=80',
-            'tipo'      => 'bebida',
-        ],
-
-        'suco-maracuja' => [
-            'nome'      => 'Suco de Maracujá',
-            'descricao' => 'Maracujá fresco batido com água ou leite, levemente adoçado. '
-                         . 'Calmante natural para acompanhar seu almoço.',
-            'preco'     => 8.00,
-            'img'       => 'https://images.unsplash.com/photo-1587049352846-4a222e784d38?w=600&q=80',
             'tipo'      => 'bebida',
         ],
 
         'agua' => [
             'nome'      => 'Água Mineral',
-            'descricao' => 'Água mineral natural 500 ml, gelada e sem gás. '
-                         . 'A escolha mais pura para hidratar o seu dia.',
+            'descricao' => 'Água mineral natural 500 ml, gelada.',
             'preco'     => 3.00,
+            'sabores'   => [
+                'Sem gás',
+                'Com gás',
+            ],
             'img'       => 'https://images.unsplash.com/photo-1548839140-29a749e1cf4d?w=600&q=80',
             'tipo'      => 'bebida',
         ],
 
         'refrigerante' => [
             'nome'      => 'Refrigerante Lata',
-            'descricao' => 'Lata 350 ml gelada. Disponível em Coca-Cola, Guaraná e Sprite. '
-                         . 'Informe sua preferência nas observações.',
+            'descricao' => 'Lata 350 ml gelada. Escolha o sabor desejado.',
             'preco'     => 5.50,
+            'sabores'   => [
+                'Coca-Cola',
+                'Coca-Cola Zero',
+                'Guaraná Antarctica',
+                'Guaraná Zero',
+                'Sprite',
+                'Fanta Laranja',
+            ],
             'img'       => 'https://images.unsplash.com/photo-1629203851122-3726ecdf080e?w=600&q=80',
             'tipo'      => 'bebida',
         ],
 
-        'cafe' => [
-            'nome'      => 'Café Coado',
-            'descricao' => 'Café coado artesanal, forte e aromático. '
-                         . 'Servido em copo térmico de 200 ml.',
-            'preco'     => 4.00,
-            'img'       => 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=600&q=80',
-            'tipo'      => 'bebida',
-        ],
     ],
 ];
+
 
 function iconeCat(string $cat): string {
     return match($cat) {
@@ -125,46 +130,4 @@ function iconeCat(string $cat): string {
         'bebidas'  => '🥤',
         default    => '🍽',
     };
-}
-
-
-function montarWhatsApp(
-    array $carrinho,
-    array $cliente,
-    string $metodo,
-    float $total,
-    float $taxaEntrega,
-    array $restaurante
-): string {
-    if (empty($carrinho)) return '#';
-
-    $msg  = "🍱 *PEDIDO – {$restaurante['nome']}*\n";
-    $msg .= str_repeat('─', 28) . "\n";
-
-    foreach ($carrinho as $item) {
-        $msg .= "\n*{$item['nome']}*";
-        if (!empty($item['tamanho']))   $msg .= " ({$item['tamanho']})";
-        $msg .= "  ×{$item['qtd']}\n";
-        if (!empty($item['proteinas'])) $msg .= "  🥩 " . implode(', ', $item['proteinas']) . "\n";
-        if (!empty($item['obs']))       $msg .= "  📝 {$item['obs']}\n";
-        $msg .= "  💰 R$ " . number_format($item['preco'] * $item['qtd'], 2, ',', '.') . "\n";
-    }
-
-    $msg .= "\n" . str_repeat('─', 28) . "\n";
-    if ($taxaEntrega > 0) {
-        $msg .= "🛵 Taxa de entrega: R$ " . number_format($taxaEntrega, 2, ',', '.') . "\n";
-    }
-    $msg .= "*Total: R$ " . number_format($total, 2, ',', '.') . "*\n\n";
-    // ── Uso de ?? para evitar warnings quando o perfil ainda não foi preenchido
-    $msg .= "👤 *Cliente:* " . ($cliente['nome']     ?? 'Não informado') . "\n";
-    $msg .= "📱 *Telefone:* " . ($cliente['telefone'] ?? 'Não informado') . "\n";
-
-    $metodoLabel = ($metodo === 'entrega') ? '🚚 Entrega a domicílio' : '🏠 Retirada no local';
-    $msg .= "📦 *Método:* {$metodoLabel}\n";
-
-    if ($metodo === 'entrega' && !empty($cliente['endereco'])) {
-        $msg .= "📍 *Endereço:* {$cliente['endereco']}\n";
-    }
-
-    return 'https://wa.me/' . $restaurante['whatsapp'] . '?text=' . rawurlencode($msg);
 }

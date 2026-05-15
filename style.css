@@ -6,7 +6,7 @@
 }
 
 :root {
-    /* Paleta principal */
+    
     --vermelho:       #7A1414;
     --vermelho-escuro:#5C0F0F;
     --vermelho-hover: #961A1A;
@@ -20,23 +20,23 @@
     --verde:          #2E7D52;
     --branco:         #FFFFFF;
 
-    /* Sombras */
+    
     --sombra-sm:  0 2px 8px  rgba(61,43,31,.10);
     --sombra:     0 6px 24px rgba(61,43,31,.12);
     --sombra-lg:  0 12px 40px rgba(61,43,31,.18);
     --sombra-red: 0 6px 20px rgba(122,20,20,.32);
 
-    /* Bordas */
+    
     --radius-xs:  6px;
     --radius-sm:  10px;
     --radius:     16px;
     --radius-lg:  24px;
 
-    /* Tipografia */
+    
     --font-serif: 'Playfair Display', Georgia, serif;
     --font-sans:  'DM Sans', 'Helvetica Neue', sans-serif;
 
-    /* Transições */
+    
     --trans: .22s cubic-bezier(.4,0,.2,1);
 }
 
