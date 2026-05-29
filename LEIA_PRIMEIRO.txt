@@ -1,0 +1,9 @@
+Use somente o arquivo banco_agua_limpa_final.sql.
+Os outros SQLs foram removidos para não causar confusão.
+
+Passos:
+1. No phpMyAdmin, selecione ou crie o banco agua_limpa.
+2. Importe banco_agua_limpa_final.sql.
+3. Suba/substitua os arquivos PHP e imagens do site.
+4. Login do ADM: gerencia@agualimpa.com
+5. Senha do ADM: 123456

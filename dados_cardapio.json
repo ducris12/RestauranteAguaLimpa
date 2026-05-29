@@ -1,0 +1,140 @@
+{
+    "restaurante": {
+        "nome": "Água Limpa",
+        "slogan": "Comida caseira com carinho",
+        "whatsapp": "5516997556053",
+        "taxa": 6
+    },
+    "produtos": {
+        "marmitas": {
+            "pequena": {
+                "nome": "Marmita Pequena",
+                "descricao": "Arroz, feijão, farofa e 1 proteína à sua escolha. Ideal para uma refeição individual e caprichada.",
+                "preco": {
+                    "Pequena": 19
+                },
+                "img": "https:\/\/images.unsplash.com\/photo-1547592180-85f173990554?w=600&q=80",
+                "tipo": "marmita"
+            },
+            "media": {
+                "nome": "Marmita Média",
+                "descricao": "Arroz, feijão, farofa e 2 proteínas à sua escolha. Para quem tem um apetite um pouco maior.",
+                "preco": {
+                    "Média": 22
+                },
+                "img": "https:\/\/images.unsplash.com\/photo-1512058564366-18510be2db19?w=600&q=80",
+                "tipo": "marmita"
+            },
+            "grande": {
+                "nome": "Marmita Grande",
+                "descricao": "Arroz, feijão, farofa e 3 proteínas à sua escolha. Uma refeição completa e bem servida.",
+                "preco": {
+                    "Grande": 38
+                },
+                "img": "https:\/\/images.unsplash.com\/photo-1504674900247-0877df9cc836?w=600&q=80",
+                "tipo": "marmita"
+            },
+            "familia": {
+                "nome": "Marmita Família",
+                "descricao": "Arroz, feijão, farofa, salada e de 2 a 4 proteínas à sua escolha. Perfeita para dividir ou para quem está com muita fome!",
+                "preco": {
+                    "Família": 38
+                },
+                "img": "https:\/\/images.unsplash.com\/photo-1490645935967-10de6ba17061?w=600&q=80",
+                "tipo": "marmita"
+            }
+        },
+        "sucos": {
+            "suco-natural": {
+                "nome": "Suco Natural",
+                "descricao": "Suco natural espremido na hora, sem conservantes e sem açúcar adicional. Escolha o sabor desejado.",
+                "preco": 10,
+                "img": "https:\/\/images.unsplash.com\/photo-1621506289937-a8e4df240d0b?w=600&q=80",
+                "tipo": "bebida",
+                "sabores": [
+                    "Laranja",
+                    "Maracujá",
+                    "Goiaba",
+                    "Abacaxi",
+                    "Limão"
+                ]
+            }
+        },
+        "agua": {
+            "agua-mineral": {
+                "nome": "Água Mineral",
+                "descricao": "Água mineral natural 500 ml, gelada. Escolha com ou sem gás.",
+                "preco": 4,
+                "img": "https:\/\/images.unsplash.com\/photo-1548839140-29a749e1cf4d?w=600&q=80",
+                "tipo": "bebida",
+                "sabores": [
+                    "Sem gás",
+                    "Com gás"
+                ]
+            }
+        },
+        "refrigerantes": {
+            "refri-lata": {
+                "nome": "Refrigerante Lata",
+                "descricao": "Lata 350 ml gelada. Escolha entre Coca-Cola, Guaraná, Sprite ou Fanta.",
+                "preco": 6,
+                "img": "https:\/\/images.unsplash.com\/photo-1629203851122-3726ecdf080e?w=600&q=80",
+                "tipo": "bebida",
+                "sabores": [
+                    "Coca-Cola",
+                    "Guaraná",
+                    "Sprite",
+                    "Fanta Laranja",
+                    "Fanta Uva"
+                ]
+            },
+            "refri-grande": {
+                "nome": "Refrigerante Garrafa 2L",
+                "descricao": "Garrafa 2 litros gelada, ideal para compartilhar.",
+                "preco": 12,
+                "img": "https:\/\/images.unsplash.com\/photo-1567620905732-2d1ec7ab7445?w=600&q=80",
+                "tipo": "bebida",
+                "sabores": [
+                    "Coca-Cola",
+                    "Guaraná"
+                ]
+            }
+        }
+    },
+    "proteinas": [
+        "Bife Acebolado",
+        "Bife Acebolado",
+        "Carne Moída",
+        "Carne Moída",
+        "Frango Frito",
+        "Frango Frito",
+        "Frango Grelhado",
+        "Frango Grelhado",
+        "Iscas de Carne",
+        "Iscas de Carne",
+        "Linguiça",
+        "Linguiça",
+        "Ovo Estrelado",
+        "Ovo Estrelado",
+        "Peixe Grelhado",
+        "Peixe Grelhado"
+    ],
+    "tamanhos": {
+        "Pequena": {
+            "max_proteinas": 1,
+            "salada": false
+        },
+        "Média": {
+            "max_proteinas": 2,
+            "salada": false
+        },
+        "Grande": {
+            "max_proteinas": 3,
+            "salada": false
+        },
+        "Família": {
+            "max_proteinas": 4,
+            "salada": true
+        }
+    }
+}
